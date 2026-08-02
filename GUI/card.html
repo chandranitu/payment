@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Card</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#f5f5f5;
+    padding:30px;
+}
+
+.container{
+    background:white;
+    padding:25px;
+    border-radius:8px;
+    box-shadow:0 0 10px rgba(0,0,0,.2);
+    max-width:900px;
+    margin:0 auto;
+}
+
+h2{
+    margin-bottom:20px;
+}
+
+.form-row{
+    display:flex;
+    margin-bottom:20px;
+    gap:20px;
+}
+
+.form-group{
+    flex:1;
+}
+
+label{
+    display:block;
+    margin-bottom:6px;
+    font-weight:bold;
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    border:1px solid #999;
+    border-radius:5px;
+}
+
+button{
+    padding:10px 30px;
+    background:#3498db;
+    color:white;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    margin-right:10px;
+}
+
+button:hover{
+    background:#2980b9;
+}
+
+button.secondary{
+    background:#7f8c8d;
+}
+button.secondary:hover{
+    background:#636e72;
+}
+
+button.danger{
+    background:#e74c3c;
+    padding:6px 14px;
+}
+button.danger:hover{
+    background:#c0392b;
+}
+
+button.edit-btn{
+    background:#f39c12;
+    padding:6px 14px;
+}
+button.edit-btn:hover{
+    background:#d68910;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:30px;
+}
+
+table th{
+    background:#3498db;
+    color:white;
+    padding:10px;
+}
+
+table td{
+    padding:10px;
+    border:1px solid #ddd;
+    text-align:center;
+}
+
+#statusMsg{
+    margin-bottom:15px;
+    padding:10px;
+    border-radius:5px;
+    display:none;
+}
+
+#statusMsg.success{
+    background:#d4edda;
+    color:#155724;
+    display:block;
+}
+
+#statusMsg.error{
+    background:#f8d7da;
+    color:#721c24;
+    display:block;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2 id="formTitle">Add Card</h2>
+
+<div id="statusMsg"></div>
+
+<form id="cardForm">
+
+<input type="hidden" id="cardId">
+
+<div class="form-row">
+<div class="form-group">
+<label>Card Number</label>
+<input type="text" id="cardNumber" required maxlength="19" placeholder="16 digit card number">
+</div>
+</div>
+
+<div class="form-row">
+<div class="form-group">
+<label>Card Holder</label>
+<input type="text" id="cardHolder" required>
+</div>
+</div>
+
+<div class="form-row">
+
+<div class="form-group">
+<label>CVV</label>
+<input type="password" id="cvv" required maxlength="4">
+</div>
+
+<div class="form-group">
+<label>Card Type</label>
+<select id="cardType">
+<option>Visa</option>
+<option>Master</option>
+<option>RuPay</option>
+<option>American Express</option>
+</select>
+</div>
+
+</div>
+
+<div class="form-row">
+
+<div class="form-group">
+<label>Expiry Date</label>
+<input type="month" id="expiryDate" required>
+</div>
+
+<div class="form-group">
+<label>Balance</label>
+<input type="number" id="balance" step="0.01" required>
+</div>
+
+</div>
+
+<button type="submit" id="saveBtn">Save</button>
+<button type="button" id="cancelBtn" class="secondary" style="display:none;">Cancel</button>
+
+</form>
+
+<table>
+<thead>
+<tr>
+<th>Card No.</th>
+<th>Card Holder</th>
+<th>Type</th>
+<th>Date</th>
+<th>Balance</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="cardTableBody">
+<!-- rows populated by JS -->
+</tbody>
+</table>
+
+</div>
+
+<script>
+
+/* =========================================================
+   CONFIG — adjust these to match your Spring controller.
+   Only /payment/addcard is confirmed working from your test.
+   The other three are my best-guess REST conventions based
+   on it — change the paths/methods below if yours differ.
+   ========================================================= */
+const API_BASE = 'http://localhost:8088/payment';
+const ENDPOINTS = {
+    add:    { method: 'POST',   url: `${API_BASE}/addcard` },
+    list:   { method: 'GET',    url: `${API_BASE}/getallcards` },
+    update: { method: 'PUT',    url: (id) => `${API_BASE}/updatecard/${id}` },
+    remove: { method: 'DELETE', url: (id) => `${API_BASE}/deletecard/${id}` }
+};
+const CURRENT_USER = 'admin'; // used for createdBy / updatedBy until you wire real auth
+
+const form = document.getElementById('cardForm');
+const cardIdInput = document.getElementById('cardId');
+const cardNumberInput = document.getElementById('cardNumber');
+const cardHolderInput = document.getElementById('cardHolder');
+const cvvInput = document.getElementById('cvv');
+const cardTypeInput = document.getElementById('cardType');
+const expiryDateInput = document.getElementById('expiryDate');
+const balanceInput = document.getElementById('balance');
+const saveBtn = document.getElementById('saveBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+const formTitle = document.getElementById('formTitle');
+const tableBody = document.getElementById('cardTableBody');
+const statusMsg = document.getElementById('statusMsg');
+
+function showStatus(message, type) {
+    statusMsg.textContent = message;
+    statusMsg.className = type; // 'success' or 'error'
+    setTimeout(() => { statusMsg.className = ''; }, 4000);
+}
+
+function maskCardNumber(num) {
+    const digits = (num || '').replace(/\D/g, '');
+    if (digits.length < 8) return num;
+    return digits.slice(0, 6) + '******' + digits.slice(-4);
+}
+
+// "2025-11" (month input) -> "2025-11-30" (last day of that month)
+function monthInputToIsoDate(monthValue) {
+    const [year, month] = monthValue.split('-').map(Number);
+    const lastDay = new Date(year, month, 0).getDate(); // day 0 of next month = last day of this month
+    return `${year}-${String(month).padStart(2, '0')}-${lastDay}`;
+}
+
+// "2025-11-30" -> "2025-11" (for repopulating the month input on edit)
+function isoDateToMonthInput(isoDate) {
+    if (!isoDate) return '';
+    const [year, month] = isoDate.split('-');
+    return `${year}-${month}`;
+}
+
+function formatDisplayDate(isoDate) {
+    if (!isoDate) return '';
+    const [year, month] = isoDate.split('-');
+    return `${month}/${year}`;
+}
+
+function formatBalance(balance) {
+    return '₹' + Number(balance).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+function resetForm() {
+    form.reset();
+    cardIdInput.value = '';
+    saveBtn.textContent = 'Save';
+    formTitle.textContent = 'Add Card';
+    cancelBtn.style.display = 'none';
+}
+
+async function loadCards() {
+    try {
+        const res = await fetch(ENDPOINTS.list.url, { method: ENDPOINTS.list.method });
+        if (!res.ok) throw new Error(`Failed to load cards (${res.status})`);
+        const cards = await res.json();
+        renderTable(cards);
+    } catch (err) {
+        showStatus(`Could not load cards: ${err.message}. Check that ${ENDPOINTS.list.url} exists.`, 'error');
+    }
+}
+
+function renderTable(cards) {
+    tableBody.innerHTML = '';
+    (cards || []).forEach(card => {
+        const id = card.id || card._id;
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${maskCardNumber(card.cardNumber)}</td>
+            <td>${card.cardHolder}</td>
+            <td>${card.cardType}</td>
+            <td>${formatDisplayDate(card.expiryDate)}</td>
+            <td>${formatBalance(card.balance)}</td>
+            <td>
+                <button type="button" class="edit-btn" data-id="${id}">Edit</button>
+                <button type="button" class="danger" data-id="${id}">Delete</button>
+            </td>
+        `;
+        row.querySelector('.edit-btn').addEventListener('click', () => startEdit(card, id));
+        row.querySelector('.danger').addEventListener('click', () => deleteCard(id));
+        tableBody.appendChild(row);
+    });
+}
+
+function startEdit(card, id) {
+    cardIdInput.value = id;
+    cardNumberInput.value = card.cardNumber;
+    cardHolderInput.value = card.cardHolder;
+    cvvInput.value = card.cvv;
+    cardTypeInput.value = card.cardType;
+    expiryDateInput.value = isoDateToMonthInput(card.expiryDate);
+    balanceInput.value = card.balance;
+
+    saveBtn.textContent = 'Update';
+    formTitle.textContent = 'Edit Card';
+    cancelBtn.style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+cancelBtn.addEventListener('click', resetForm);
+
+async function deleteCard(id) {
+    if (!confirm('Delete this card?')) return;
+    try {
+        const res = await fetch(ENDPOINTS.remove.url(id), { method: ENDPOINTS.remove.method });
+        if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+        showStatus('Card deleted.', 'success');
+        loadCards();
+    } catch (err) {
+        showStatus(`Could not delete card: ${err.message}. Check ${ENDPOINTS.remove.url(id)}.`, 'error');
+    }
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const isEditing = !!cardIdInput.value;
+    const payload = {
+        cardNumber: cardNumberInput.value.trim(),
+        cardHolder: cardHolderInput.value.trim(),
+        cvv: cvvInput.value.trim(),
+        cardType: cardTypeInput.value,
+        expiryDate: monthInputToIsoDate(expiryDateInput.value),
+        balance: parseFloat(balanceInput.value),
+        updatedBy: CURRENT_USER
+    };
+
+    if (!isEditing) {
+        payload.createdBy = CURRENT_USER;
+    }
+
+    try {
+        const endpoint = isEditing
+            ? { method: ENDPOINTS.update.method, url: ENDPOINTS.update.url(cardIdInput.value) }
+            : { method: ENDPOINTS.add.method, url: ENDPOINTS.add.url };
+
+        const res = await fetch(endpoint.url, {
+            method: endpoint.method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error(`${isEditing ? 'Update' : 'Add'} failed (${res.status})`);
+
+        showStatus(isEditing ? 'Card updated successfully.' : 'Card added successfully.', 'success');
+        resetForm();
+        loadCards();
+    } catch (err) {
+        showStatus(`Save failed: ${err.message}`, 'error');
+    }
+});
+
+// initial load
+loadCards();
+
+</script>
+
+</body>
+</html>

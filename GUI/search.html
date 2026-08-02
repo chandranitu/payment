@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    padding:30px;
+}
+
+.container{
+    background:#fff;
+    padding:25px;
+    border-radius:8px;
+    box-shadow:0 0 10px rgba(0,0,0,.2);
+}
+
+h2{
+    margin-bottom:20px;
+    color:#1976d2;
+}
+
+.row{
+    display:flex;
+    gap:20px;
+    margin-bottom:20px;
+}
+
+.form-group{
+    flex:1;
+}
+
+label{
+    display:block;
+    margin-bottom:8px;
+    font-weight:bold;
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    border:1px solid #999;
+    border-radius:5px;
+}
+
+.buttons{
+    margin-top:15px;
+}
+
+button{
+    padding:10px 25px;
+    margin-right:10px;
+    border:none;
+    border-radius:5px;
+    color:white;
+    cursor:pointer;
+}
+
+.search{
+    background:#1976d2;
+}
+
+.reset{
+    background:#6c757d;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:30px;
+}
+
+table th{
+    background:#1976d2;
+    color:white;
+    padding:10px;
+}
+
+table td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Search</h2>
+
+<div class="row">
+
+<div class="form-group">
+<label>Search By</label>
+
+<select>
+<option>Card Number</option>
+<option>Card Holder</option>
+<option>Transaction ID</option>
+</select>
+
+</div>
+
+<div class="form-group">
+<label>Keyword</label>
+<input type="text" placeholder="Enter Search Value">
+</div>
+
+</div>
+
+<div class="buttons">
+
+<button class="search">Search</button>
+
+<button class="reset">Reset</button>
+
+</div>
+
+<table>
+
+<tr>
+<th>Card No</th>
+<th>Card Holder</th>
+<th>Type</th>
+<th>Balance</th>
+<th>Status</th>
+</tr>
+
+<tr>
+<td>123456******1234</td>
+<td>XYZ</td>
+<td>Visa</td>
+<td>₹50,000</td>
+<td>Active</td>
+</tr>
+
+<tr>
+<td>456789******5678</td>
+<td>ABC</td>
+<td>Master</td>
+<td>₹30,000</td>
+<td>Active</td>
+</tr>
+
+</table>
+
+</div>
+
+</body>
+</html>
