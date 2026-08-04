@@ -1,0 +1,42 @@
+services:
+  mongo:
+    image: mongo:latest
+    container_name: mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d
+    networks:
+      - payment-network
+
+  payment:
+    image: payment
+    container_name: pay123
+    restart: always
+    ports:
+      - "8088:8088"
+    depends_on:
+      - mongo
+    networks:
+      - payment-network
+      
+  gui:
+    image: gui:latest
+    container_name: gui123
+    restart: always    
+    ports:
+      - "8080:80"
+    networks:
+      - payment-network
+volumes:
+  mongo-data:
+  
+networks:
+  payment-network:
+    external: true
+
